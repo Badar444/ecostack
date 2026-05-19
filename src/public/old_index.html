@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoStack Dashboard</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 40px;
+        background-color: #f4f7f6;
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+      }
+      .card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        width: 100%;
+        max-width: 400px;
+      }
+      .table-card {
+        max-width: 600px;
+        width: 100%;
+      }
+      input {
+        display: block;
+        width: 90%;
+        margin-bottom: 15px;
+        padding: 10px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+      }
+      button {
+        background: #28a745;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 16px;
+      }
+      button:hover {
+        background: #218838;
+      }
+      #message {
+        margin-top: 15px;
+        font-weight: bold;
+        color: blue;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+      }
+      th,
+      td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+      }
+      th {
+        background-color: #f8f9fa;
+      }
+      .status-pending {
+        color: #d39e00;
+        font-weight: bold;
+      }
+      .status-completed {
+        color: #28a745;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>Submit New Task</h2>
+      <label>Task Name:</label>
+      <input type="text" id="taskName" placeholder="e.g., Train AI Model" />
+      <label>Carbon Limit (1-100):</label>
+      <input type="number" id="carbonLimit" placeholder="e.g., 30" />
+      <button onclick="submitTask()">Add to Queue</button>
+      <p id="message"></p>
+    </div>
+
+    <div class="card table-card">
+      <h2>Live Task Queue</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Task Name</th>
+            <th>Limit</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="taskTableBody"></tbody>
+      </table>
+    </div>
+
+    <script>
+      // 1. Function to submit a new task
+      async function submitTask() {
+        const task_name = document.getElementById("taskName").value;
+        const carbon_intensity_limit =
+          document.getElementById("carbonLimit").value;
+
+        const response = await fetch("/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task_name, carbon_intensity_limit }),
+        });
+
+        if (response.ok) {
+          document.getElementById("taskName").value = "";
+          document.getElementById("carbonLimit").value = "";
+          loadTasks(); // Refresh the table instantly!
+        }
+      }
+
+      // 2. Function to fetch and display all tasks
+      async function loadTasks() {
+        const response = await fetch("/tasks");
+        const tasks = await response.json();
+
+        const tableBody = document.getElementById("taskTableBody");
+        tableBody.innerHTML = ""; // Clear the table first
+
+        // Loop through the tasks and add them to the table
+        tasks.forEach((task) => {
+          const statusClass =
+            task.status === "PENDING" ? "status-pending" : "status-completed";
+
+          const row = `<tr>
+                    <td>#${task.id}</td>
+                    <td>${task.task_name}</td>
+                    <td>${task.carbon_intensity_limit}</td>
+                    <td class="${statusClass}">${task.status}</td>
+                </tr>`;
+
+          tableBody.innerHTML += row;
+        });
+      }
+
+      // Load tasks automatically when the page opens
+      window.onload = loadTasks;
+      // Automatically refresh the table every 2 seconds
+      setInterval(loadTasks, 2000);
+    </script>
+  </body>
+</html>
